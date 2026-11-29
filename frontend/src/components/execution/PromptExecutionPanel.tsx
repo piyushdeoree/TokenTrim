@@ -42,7 +42,7 @@ export function PromptExecutionPanel({ optimizedPrompt, estimatedCost, estimated
       {modelsError && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">{modelsError} <button type="button" className="underline" onClick={retryModels}>Retry</button></p>}
       {connected.length > 0 && <div className="mt-4 flex flex-wrap items-center gap-3"><Button onClick={run} loading={execution.loading} disabled={!providerId || !modelId || execution.loading}>Run Optimized Prompt</Button><span className="text-xs opacity-65">{models.some((model) => model.availability === 'demo') ? 'Demo model catalog · not live availability' : 'Model availability supplied by the backend'}</span></div>}
       {execution.error && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">{execution.error}</p>}
-      {execution.loading && <p role="status" className="mt-4 animate-pulse text-sm">Preparing demo response…</p>}
+      {execution.loading && <p role="status" className="mt-4 animate-pulse text-sm">Executing prompt with provider…</p>}
     </Card>
     {execution.result && <ExecutionResult result={execution.result} estimatedCost={estimatedCost} estimatedSaving={estimatedSaving} />}
   </section>;

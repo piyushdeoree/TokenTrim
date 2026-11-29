@@ -1,5 +1,6 @@
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { useCurrency } from '@/context/CurrencyContext';
 
 type ExecutionHistoryItem = {
   id: string;
@@ -19,16 +20,8 @@ export const DEMO_EXECUTION_HISTORY: ExecutionHistoryItem[] = [
   { id: 'demo-run-3', provider: 'Anthropic Claude', model: 'Claude 3.5 Haiku', executedAt: '2026-11-16T08:41:00Z', status: 'failed', inputTokens: null, outputTokens: null, durationMs: null, actualCost: null },
 ];
 
-function formatCost(cost: ExecutionHistoryItem['actualCost']) {
-  if (!cost || !Number.isFinite(cost.amount)) return 'Not available';
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: cost.currency, currencyDisplay: 'code', maximumFractionDigits: 8 }).format(cost.amount);
-  } catch {
-    return 'Not available';
-  }
-}
-
 export function ExecutionHistoryPreview({ showDemo }: { showDemo: boolean }) {
+  const { format } = useCurrency();
   return <section aria-labelledby="execution-history-title" className="space-y-3">
     <div className="flex flex-wrap items-center gap-2">
       <h2 id="execution-history-title" className="text-lg font-semibold">Execution history</h2>
@@ -45,7 +38,7 @@ export function ExecutionHistoryPreview({ showDemo }: { showDemo: boolean }) {
             <div><dt className="text-xs opacity-70">Input tokens</dt><dd className="mt-1 font-semibold">{item.inputTokens == null ? 'Not available' : item.inputTokens.toLocaleString()}</dd></div>
             <div><dt className="text-xs opacity-70">Output tokens</dt><dd className="mt-1 font-semibold">{item.outputTokens == null ? 'Not available' : item.outputTokens.toLocaleString()}</dd></div>
             <div><dt className="text-xs opacity-70">Execution duration</dt><dd className="mt-1 font-semibold">{item.durationMs == null ? 'Not available' : `${item.durationMs.toLocaleString()} ms`}</dd></div>
-            <div><dt className="text-xs opacity-70">Actual execution cost</dt><dd className="mt-1 font-semibold">{formatCost(item.actualCost)}</dd></div>
+            <div><dt className="text-xs opacity-70">Actual execution cost</dt><dd className="mt-1 font-semibold">{item.actualCost ? format(item.actualCost.amount, item.actualCost.currency) : 'Not available'}</dd></div>
           </dl>
         </Card>)}</div>
       </>
