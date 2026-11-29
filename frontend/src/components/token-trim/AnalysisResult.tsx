@@ -7,8 +7,10 @@ import { IssueList } from './IssueList';
 import { SuggestionList } from './SuggestionList';
 import { OptimizedPrompt } from './OptimizedPrompt';
 import { ModelCostComparison } from './ModelCostComparison';
+import { ByokExecutionPanel } from '@/components/byok/ByokExecutionPanel';
 import { fmtPercent, fmtTokens } from '@/utils/format';
 import type { AnalyzePromptResponse } from '@/types/analysis';
+
 export function AnalysisResult({ data, original, onSave }: { data: AnalyzePromptResponse; original: string; onSave?: () => void }) {
   return (
     <div className="space-y-4">
@@ -21,10 +23,19 @@ export function AnalysisResult({ data, original, onSave }: { data: AnalyzePrompt
         <CostCard label="Estimated cost" value={data.estimated_cost} hint={`~${fmtTokens(data.predicted_output_tokens)} output tokens`} />
         <SavingsCard label="Potential saving" value={data.potential_saving} />
       </div>
-      <ModelCostComparison />
+      <ModelCostComparison
+        originalInputTokens={data.original_tokens}
+        optimizedInputTokens={data.optimized_tokens}
+        predictedOutputTokens={data.predicted_output_tokens}
+      />
       <Card title="Detected issues"><IssueList issues={data.issues} /></Card>
       <Card title="Optimization suggestions"><SuggestionList items={data.suggestions} /></Card>
       <Card title="Optimized prompt"><OptimizedPrompt original={original} optimized={data.optimized_prompt} onSave={onSave} /></Card>
+      <ByokExecutionPanel
+        optimizedPrompt={data.optimized_prompt}
+        estimatedCost={data.estimated_cost}
+        potentialSaving={data.potential_saving}
+      />
     </div>
   );
 }

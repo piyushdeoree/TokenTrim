@@ -4,7 +4,11 @@ const S = [
   ['How optimization works', 'Token Trim finds repeated instructions, extra context and wordy phrasing, then proposes a shorter prompt with the same intent.'],
   ['How to interpret savings', 'Tokens saved is the drop in prompt length. Potential saving is the estimated cost difference per call; multiply it by your call volume.'],
 ];
+export function GuideContent() {
+  return <div className="space-y-6"><h2 className="text-xl font-semibold">Guide</h2>
+    {S.map(([h, b]) => <section key={h}><h3 className="font-semibold">{h}</h3><p className="mt-1 text-sm leading-relaxed">{b}</p></section>)}</div>;
+}
+
 export default function Guide() {
-  return (<main className="mx-auto max-w-3xl space-y-6 p-4 lg:p-8"><h1 className="text-xl font-semibold">Guide</h1>
-    {S.map(([h, b]) => <section key={h}><h2 className="font-semibold">{h}</h2><p className="mt-1 text-sm leading-relaxed">{b}</p></section>)}</main>);
+  return <main className="mx-auto max-w-3xl p-4 lg:p-8"><GuideContent /></main>;
 }

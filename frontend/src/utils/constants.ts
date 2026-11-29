@@ -1,6 +1,5 @@
 export const NAV = [
-  ['/', 'Token Trim'], ['/dashboard', 'Dashboard'], ['/providers', 'BYOK Providers'], ['/projects', 'Projects'], ['/api-keys', 'API Key'],
-  ['/team', 'Team'], ['/profile', 'Profile'], ['/settings', 'Settings'], ['/llm-plans', 'LLM Plans'],
-  ['/guide', 'Guide'], ['/about', 'About'],
+  ['/dashboard', 'Dashboard'], ['/', 'TokenTrim'], ['/projects', 'Projects'], ['/team', 'Team'],
+  ['/providers', 'BYOK Provider'], ['/api-keys', 'API keys'], ['/llm-plans', 'LLM Plans'], ['/settings', 'Settings'],
 ] as const;
 export const ROLES = ['Owner', 'Admin', 'Member'] as const;
