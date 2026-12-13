@@ -24,6 +24,16 @@ def get_current_user(
     raise UnauthorizedError("Authentication required.")
 
 
+def get_session_user(
+    creds: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User:
+    """Require a user session for account and credential management endpoints."""
+    if creds is None:
+        raise UnauthorizedError("A bearer session is required.")
+    return auth_service.authenticate_token(db, creds.credentials)
+
+
 def get_bearer_token(creds: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)) -> str:
     if creds is None:
         raise UnauthorizedError("Authentication required.")

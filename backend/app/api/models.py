@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.database.session import get_db
 from app.models.user import User
-from app.schemas.llm_model import ModelOut, PricingOut
+from app.schemas.llm_model import CostComparisonRequest, CostComparisonResponse, ModelOut, PricingOut
 from app.services import model_service
 
 router = APIRouter(prefix="/models", tags=["Models & pricing"])
@@ -19,6 +19,12 @@ def list_models(_user: User = Depends(get_current_user), db: Session = Depends(g
 @router.get("/pricing", response_model=list[PricingOut], summary="Current pricing for all active models")
 def list_pricing(_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return model_service.list_pricing(db)
+
+
+@router.post("/compare-costs", response_model=CostComparisonResponse,
+             summary="Compare prompt costs across models with verified Cost Engine pricing")
+def compare_costs(body: CostComparisonRequest, _user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return model_service.compare_costs(db, body)
 
 
 @router.get("/{model_id}", response_model=ModelOut)

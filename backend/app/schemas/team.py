@@ -1,13 +1,21 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 Role = Literal["owner", "admin", "member"]
 
 
 class TeamCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
+
+    @field_validator("name")
+    @classmethod
+    def non_blank_name(cls, value: str) -> str:
+        name = value.strip()
+        if not name:
+            raise ValueError("Team name must not be empty.")
+        return name
 
 
 class TeamOut(BaseModel):

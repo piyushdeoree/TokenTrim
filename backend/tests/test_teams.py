@@ -51,6 +51,25 @@ def test_member_can_leave_and_owner_can_delete(client, auth, auth2):
     assert client.delete(f"/teams/{tid}", headers=auth).status_code == 204
 
 
+def test_team_creation_validates_name_and_requires_authentication(client, auth):
+    assert client.post("/teams", json={"name": "   "}, headers=auth).status_code == 422
+    assert client.post("/teams", json={"name": "Authenticated team"}).status_code == 401
+    created = client.post("/teams", json={"name": "  Product  "}, headers=auth)
+    assert created.status_code == 201
+    assert created.json()["name"] == "Product"
+    assert created.json()["my_role"] == "owner"
+    assert any(team["id"] == created.json()["id"] for team in client.get("/teams", headers=auth).json())
+
+
+def test_owner_deletion_removes_team_memberships_without_affecting_users(client, auth, auth2):
+    tid = mk_team(client, auth, "Delete me")
+    assert client.post(f"/teams/{tid}/members", json={"email": "b@example.com"}, headers=auth).status_code == 201
+    assert client.delete(f"/teams/{tid}", headers=auth).status_code == 204
+    assert client.get("/teams", headers=auth).json() == []
+    assert client.get("/teams", headers=auth2).json() == []
+    assert client.get("/auth/me", headers=auth2).status_code == 200
+
+
 def test_team_project_access(client, auth, auth2):
     tid = mk_team(client, auth)
     client.post(f"/teams/{tid}/members", json={"email": "b@example.com"}, headers=auth)

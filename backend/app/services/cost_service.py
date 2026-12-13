@@ -2,6 +2,7 @@
 
 import importlib
 import logging
+from decimal import Decimal
 
 from app.core.config import settings
 from app.core.exceptions import MLServiceError
@@ -83,6 +84,50 @@ def estimate_cost(
         )
 
     return float(value)
+
+
+def estimate_cost_decimal(
+    input_tokens: int,
+    output_tokens: int,
+    input_price_per_1k: Decimal,
+    output_price_per_1k: Decimal,
+    model: str,
+) -> Decimal:
+    """Calculate an exact total for persistence and savings subtraction."""
+    if settings.USE_STUB_ENGINES:
+        return (
+            Decimal(input_tokens) * Decimal(str(input_price_per_1k))
+            + Decimal(output_tokens) * Decimal(str(output_price_per_1k))
+        ) / Decimal(1000)
+
+    engine = _engine()
+    if callable(getattr(engine, "calculate_cost_decimal", None)):
+        # Retain support for engines that expose an exact Decimal API.
+        value = _call(
+            "calculate_cost_decimal",
+            model=model,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+        )
+    else:
+        # The Cost Engine's public API returns an estimate mapping, and names
+        # the predicted output count explicitly. Adapt that contract here.
+        result = _call(
+            "estimate_cost",
+            model=model,
+            input_tokens=input_tokens,
+            predicted_output_tokens=output_tokens,
+        )
+        value = result.get("estimated_cost") if isinstance(result, dict) else result
+    if value is None:
+        raise MLServiceError("Cost engine returned no exact cost amount.")
+    try:
+        amount = value if isinstance(value, Decimal) else Decimal(str(value))
+    except Exception:
+        raise MLServiceError("Cost engine returned an invalid exact cost amount.") from None
+    if not amount.is_finite() or amount < 0:
+        raise MLServiceError("Cost engine returned an invalid exact cost amount.")
+    return amount
 
 
 def forecast_cost(

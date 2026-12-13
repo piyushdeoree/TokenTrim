@@ -12,8 +12,8 @@ from app.schemas.prompt import AnalyzeRequest, AnalyzeResponse
 from app.services import cost_service, model_service, nlp_service, project_service
 
 
-def _dec(x: float) -> Decimal:
-    return Decimal(str(round(x, 8)))
+def _dec(x: Decimal | float) -> Decimal:
+    return x if isinstance(x, Decimal) else Decimal(str(x))
 
 
 def analyze_prompt(db: Session, user: User, req: AnalyzeRequest) -> AnalyzeResponse:
@@ -32,10 +32,11 @@ def analyze_prompt(db: Session, user: User, req: AnalyzeRequest) -> AnalyzeRespo
 
     # 4-6. cost engine: predicted output, cost of original vs optimized prompt
     predicted = cost_service.predict_output_tokens(req.prompt, model.name, original)
-    p_in, p_out = float(pricing.input_price_per_1k), float(pricing.output_price_per_1k)
-    cost_original = cost_service.estimate_cost(original, predicted, p_in, p_out, model.name)
-    cost_optimized = cost_service.estimate_cost(optimized, predicted, p_in, p_out, model.name)
-    saving = max(0.0, cost_original - cost_optimized)
+    cost_original = cost_service.estimate_cost_decimal(
+        original, predicted, pricing.input_price_per_1k, pricing.output_price_per_1k, model.name)
+    cost_optimized = cost_service.estimate_cost_decimal(
+        optimized, predicted, pricing.input_price_per_1k, pricing.output_price_per_1k, model.name)
+    saving = max(Decimal(0), cost_original - cost_optimized)
 
     saved = max(0, original - optimized)
     reduction = round(saved / original * 100, 2) if original > 0 else 0.0
@@ -70,5 +71,7 @@ def analyze_prompt(db: Session, user: User, req: AnalyzeRequest) -> AnalyzeRespo
         complexity_score=nlp.get("complexity_score"),
         original_tokens=original, optimized_tokens=optimized, tokens_saved=saved,
         reduction_percentage=reduction, predicted_output_tokens=predicted,
-        estimated_cost=cost_original, potential_saving=saving,
+        estimated_cost=float(cost_original), potential_saving=float(saving),
+        pricing_status=pricing.pricing_status, pricing_version=pricing.pricing_version,
+        pricing_source_url=pricing.source_url,
         issues=nlp["issues"], suggestions=nlp["suggestions"], optimized_prompt=nlp["optimized_prompt"])

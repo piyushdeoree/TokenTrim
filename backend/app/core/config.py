@@ -16,6 +16,8 @@ class Settings(BaseSettings):
 
     SECRET_KEY: str
     OPENAI_API_KEY: str = ""
+    BYOK_ENCRYPTION_KEY: str | None = None
+    BYOK_PROVIDER_TIMEOUT_SECONDS: float = 30.0
 
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60

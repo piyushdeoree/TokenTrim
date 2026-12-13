@@ -11,7 +11,10 @@ reason, the heuristic optimizer continues normally.
 import importlib
 import logging
 
-# from openai import OpenAI
+try:
+    from openai import OpenAI
+except ImportError:  # The OpenAI rewriter is optional; the NLP engine has a local fallback.
+    OpenAI = None
 
 from app.core.config import settings
 from app.core.exceptions import NLPServiceError
@@ -37,7 +40,7 @@ def _engine():
 def _openai_rewriter(model: str):
     """Create an optional OpenAI rewriter."""
 
-    if not settings.OPENAI_API_KEY:
+    if not settings.OPENAI_API_KEY or OpenAI is None:
         return None
 
     client = OpenAI(api_key=settings.OPENAI_API_KEY)
@@ -74,8 +77,7 @@ def analyze(prompt: str, model: str) -> dict:
             except Exception:
                 log.warning(
                     "OpenAI optimizer could not be initialized; "
-                    "using heuristic optimizer.",
-                    exc_info=True,
+                    "using heuristic optimizer."
                 )
 
         engine_args = {"prompt": prompt, "model": model}

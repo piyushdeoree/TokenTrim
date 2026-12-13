@@ -31,6 +31,9 @@ class AnalyzeResponse(BaseModel):
     predicted_output_tokens: int
     estimated_cost: float
     potential_saving: float
+    pricing_status: str
+    pricing_version: int
+    pricing_source_url: str | None = None
     issues: list
     suggestions: list
     optimized_prompt: str

@@ -12,19 +12,19 @@ def three_runs(client, auth, project):
 
 def test_usage_recorded(client, auth, project, three_runs):
     rows = client.get("/usage", headers=auth).json()
-    assert len(rows) == 3
-    first = rows[-1]  # newest first
+    assert rows["total"] == 3 and len(rows["items"]) == 3
+    first = rows["items"][0]  # newest first
     assert set(first) >= {"timestamp", "model", "input_tokens", "output_tokens", "total_tokens", "estimated_cost",
                           "project_id", "user_id", "team_id"}
     assert first["total_tokens"] == first["input_tokens"] + first["output_tokens"]
     assert first["project_id"] == project["id"]
-    assert len(client.get(f"/usage/{project['id']}", headers=auth).json()) == 3
-    assert len(client.get("/usage?limit=2", headers=auth).json()) == 2
+    assert client.get(f"/usage/{project['id']}", headers=auth).json()["total"] == 3
+    assert len(client.get("/usage?limit=2", headers=auth).json()["items"]) == 2
 
 
 def test_usage_is_scoped_to_user(client, auth, project, three_runs, make_user):
     eve = make_user("eve@example.com", "Eve")
-    assert client.get("/usage", headers=eve).json() == []
+    assert client.get("/usage", headers=eve).json()["items"] == []
     assert client.get(f"/usage/{project['id']}", headers=eve).status_code == 404
     assert client.get("/usage").status_code == 401
 
@@ -46,17 +46,17 @@ def test_dashboard_empty_state(client, auth):
 
 def test_dashboard_breakdowns(client, auth, project, three_runs):
     daily = client.get("/dashboard/daily-usage", headers=auth).json()
-    assert len(daily) == 1 and daily[0]["prompts"] == 3
+    assert len(daily) == 1 and daily[0]["requests"] == 3
     monthly = client.get("/dashboard/monthly-usage", headers=auth).json()
-    assert len(monthly) == 1 and monthly[0]["prompts"] == 3 and len(monthly[0]["period"]) == 7
+    assert len(monthly) == 1 and monthly[0]["requests"] == 3 and len(monthly[0]["month"]) == 7
     by_model = {m["model"]: m for m in client.get("/dashboard/cost-by-model", headers=auth).json()}
-    assert by_model["gpt-4o-mini"]["prompts"] == 2 and by_model["claude-haiku"]["prompts"] == 1
+    assert by_model["gpt-4o-mini"]["requests"] == 2 and by_model["claude-haiku"]["requests"] == 1
     by_project = client.get("/dashboard/cost-by-project", headers=auth).json()
-    assert by_project[0]["project_id"] == project["id"] and by_project[0]["prompts"] == 3
+    assert by_project[0]["project_id"] == project["id"] and by_project[0]["requests"] == 3
     recent = client.get("/dashboard/recent-activity?limit=2", headers=auth).json()
-    assert len(recent) == 2 and recent[0]["project_name"] == "Chatbot"
+    assert len(recent) == 2 and recent[0]["project"] == "Chatbot"
     hist = client.get("/dashboard/project-history", headers=auth).json()
-    assert hist[0]["prompts"] == 3 and hist[0]["last_activity"] is not None
+    assert hist[0]["requests"] == 3 and hist[0]["last_activity"] is not None
 
 
 def test_dashboard_is_scoped_to_user(client, three_runs, make_user):
@@ -72,12 +72,12 @@ def test_team_members_see_team_project_usage(client, make_user):
     pid = client.post("/projects", json={"name": "Shared", "team_id": team["id"]}, headers=owner).json()["id"]
     analyze(client, owner, project_id=pid)
     assert client.get("/dashboard/overview", headers=member).json()["total_prompts"] == 1
-    assert client.get(f"/usage/{pid}", headers=member).json()[0]["team_id"] == team["id"]
+    assert client.get(f"/usage/{pid}", headers=member).json()["items"][0]["team_id"] == team["id"]
 
 
 def test_forecast(client, auth, three_runs):
     r = client.get("/dashboard/forecast?days=7", headers=auth).json()
-    assert r["horizon_days"] == 7 and len(r["daily"]) == 7 and r["total_forecast_cost"] >= 0
+    assert r["horizon_days"] == 7 and len(r["daily_forecast"]) == 7 and r["total_forecast"] >= 0
     assert client.get("/dashboard/forecast?days=0", headers=auth).status_code == 422
 
 

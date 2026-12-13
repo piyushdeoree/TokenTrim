@@ -33,9 +33,9 @@ class CostRecord(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     usage_record_id: Mapped[int] = mapped_column(ForeignKey("usage_records.id", ondelete="CASCADE"), unique=True)
     pricing_id: Mapped[int | None] = mapped_column(ForeignKey("model_pricing.id", ondelete="SET NULL"), nullable=True)
-    estimated_cost: Mapped[Decimal] = mapped_column(Numeric(14, 8))      # cost of the ORIGINAL prompt
-    optimized_cost: Mapped[Decimal] = mapped_column(Numeric(14, 8))      # cost if the optimized prompt is used
-    potential_saving: Mapped[Decimal] = mapped_column(Numeric(14, 8))    # estimated - optimized
+    estimated_cost: Mapped[Decimal] = mapped_column(Numeric(24, 12))      # cost of the ORIGINAL prompt
+    optimized_cost: Mapped[Decimal] = mapped_column(Numeric(24, 12))      # cost if the optimized prompt is used
+    potential_saving: Mapped[Decimal] = mapped_column(Numeric(24, 12))    # estimated - optimized
     currency: Mapped[str] = mapped_column(String(3), default="USD")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.api import api_keys, auth, dashboard, history, models, projects, prompts, teams, usage
+from app.api import api_keys, auth, dashboard, executions, history, models, projects, prompts, provider_credentials, teams, usage
 from app.core.config import settings
 from app.core.exceptions import AppError
 from app.database.seed import seed_models
@@ -81,7 +81,8 @@ async def unhandled_handler(_req: Request, exc: Exception):
 
 
 for r in (auth.router, projects.router, prompts.router, usage.router, dashboard.router,
-          api_keys.router, teams.router, models.router, history.router):
+          api_keys.router, teams.router, models.router, history.router,
+          provider_credentials.router, executions.router):
     app.include_router(r)
 
 

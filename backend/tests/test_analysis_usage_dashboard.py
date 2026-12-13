@@ -1,4 +1,7 @@
 from app.core.config import settings
+from decimal import Decimal
+import json
+from types import SimpleNamespace
 
 PROMPT = "Please   summarise   the   following   text   for   me    thank you   very   much"
 
@@ -18,6 +21,50 @@ def test_analyze_prompt_response_shape(client, auth):
         assert k in d
     assert d["tokens_saved"] == d["original_tokens"] - d["optimized_tokens"] >= 0
     assert d["estimated_cost"] > 0
+
+
+def test_analysis_uses_real_local_engines(client, auth, monkeypatch):
+    from cost_engine.prediction import _load
+
+    monkeypatch.setattr(settings, "USE_STUB_ENGINES", False)
+    monkeypatch.setattr(settings, "OPENAI_API_KEY", "")
+    artifact = _load()
+    assert artifact is not None, "the runtime-compatible local predictor should load"
+
+    response = analyze(client, auth)
+
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["original_tokens"] > 0
+    assert result["predicted_output_tokens"] > 0
+    assert result["estimated_cost"] > 0
+    assert result["pricing_status"] in {"official_verified", "manual_unverified", "estimated", "stale"}
+
+
+def test_analysis_api_and_database_preserve_subcent_savings(client, auth, db_session, monkeypatch):
+    from app.models.usage import CostRecord
+    from app.services import cost_service, nlp_service
+    from cost_engine.pricing import get_pricing_decimal
+
+    monkeypatch.setattr(nlp_service, "analyze", lambda *_: {
+        "original_tokens": 194, "optimized_tokens": 182, "optimized_prompt": "optimized",
+        "issues": [], "suggestions": [], "complexity_score": None,
+    })
+    monkeypatch.setattr(cost_service, "predict_output_tokens", lambda *_: 306)
+    response = analyze(client, auth)
+    assert response.status_code == 200, response.text
+    body = json.loads(response.content, parse_float=Decimal)
+    pricing = get_pricing_decimal("gpt-4o-mini")
+    original = (Decimal(194) * pricing.input_price_per_million
+                + Decimal(306) * pricing.output_price_per_million) / Decimal(1_000_000)
+    optimized = (Decimal(182) * pricing.input_price_per_million
+                 + Decimal(306) * pricing.output_price_per_million) / Decimal(1_000_000)
+    assert body["estimated_cost"] == original
+    assert body["potential_saving"] == original - optimized == Decimal("0.0000018")
+    stored = db_session.query(CostRecord).one()
+    assert stored.estimated_cost == original
+    assert stored.optimized_cost == optimized
+    assert stored.potential_saving == Decimal("0.000001800000")
 
 
 def test_invalid_prompt_and_model(client, auth):
@@ -93,12 +140,13 @@ def test_nlp_failure_is_sanitised(client, auth, monkeypatch):
 
 
 def test_ml_failure_is_sanitised(client, auth, monkeypatch):
-    from app.services import stubs
+    from app.services import cost_service
 
     def boom(**_):
         raise RuntimeError("secret internal detail")
 
-    monkeypatch.setattr(stubs.cost_engine, "estimate_cost", boom)
+    monkeypatch.setattr(settings, "USE_STUB_ENGINES", False)
+    monkeypatch.setattr(cost_service, "_engine", lambda: SimpleNamespace(calculate_cost_decimal=boom))
     r = analyze(client, auth)
     assert r.status_code == 502 and r.json()["error"]["code"] == "ML_SERVICE_ERROR"
     assert client.get("/usage", headers=auth).json()["total"] == 0  # nothing saved on failure

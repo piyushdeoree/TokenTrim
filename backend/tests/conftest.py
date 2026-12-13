@@ -20,11 +20,20 @@ from app.database.session import get_db  # noqa: E402
 from app.main import app  # noqa: E402
 
 
+PROMPT = "Please   summarise   the   following   text   for   me    thank you   very   much"
+
+
+def analyze(client, headers, **kwargs):
+    body = {"prompt": PROMPT, "model": "gpt-4o-mini", **kwargs}
+    return client.post("/api/analyze-prompt", json=body, headers=headers)
+
+
 @pytest.fixture()
 def client():
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(engine)
     Session = sessionmaker(bind=engine, autoflush=False)
+    app.state.test_session_factory = Session
     with Session() as db:
         seed_models(db)
 
@@ -40,6 +49,7 @@ def client():
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
+    del app.state.test_session_factory
 
 
 def register_and_login(client, email="a@example.com", password="password123", name="Alice") -> dict:
@@ -58,3 +68,23 @@ def auth(client):
 @pytest.fixture()
 def auth2(client):
     return register_and_login(client, "b@example.com", "password123", "Bob")
+
+
+@pytest.fixture()
+def make_user(client):
+    def create(email="user@example.com", name="User"):
+        return register_and_login(client, email, "password123", name)
+    return create
+
+
+@pytest.fixture()
+def db_session(client):
+    with app.state.test_session_factory() as db:
+        yield db
+
+
+@pytest.fixture()
+def project(client, auth):
+    response = client.post("/projects", json={"name": "Chatbot"}, headers=auth)
+    assert response.status_code == 201, response.text
+    return response.json()
