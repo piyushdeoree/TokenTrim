@@ -1,0 +1,27 @@
+# TokenTrim backend and local engine runtime dependencies.
+# This replaces the previous Anaconda/Jupyter environment dump; do not use that dump.
+fastapi==0.142.2
+uvicorn[standard]>=0.30
+SQLAlchemy==2.0.51
+alembic==1.20.0
+pydantic-settings>=2.2
+email-validator==2.3.0
+psycopg2-binary==2.9.13
+PyJWT>=2.8
+bcrypt>=4.1
+cryptography>=42.0
+httpx>=0.27
+
+# Local NLP and Cost Engine dependencies. Keep scikit-learn aligned with the
+# persisted output predictor metadata in cost_engine/data/output_predictor_metadata.json.
+numpy>=1.24
+pandas>=2.0
+scikit-learn==1.9.1
+joblib>=1.3
+nltk>=3.8
+tiktoken>=0.7
+
+# Test dependencies
+pytest>=7.4
+
+# Optional hosted rewrite enhancement: install openai separately to enable it.
